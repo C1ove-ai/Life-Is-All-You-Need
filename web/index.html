@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Life Is All You Need · 工作交接访谈</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/motion.css">
+  <link rel="stylesheet" href="/settings.css">
+  <script src="/i18n.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/settings.js" defer></script>
+  <script src="/motion.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">跳到访谈内容</a>
+  <header class="mast">
+    <div class="wordmark"><img class="brand-logo" src="/logo.svg" width="68" height="34" alt=""><span lang="en">Life Is All You Need</span></div>
+    <em class="mast-title" lang="en">Teach AI your craft. Take back your time.</em>
+    <div class="header-tools">
+    <button type="button" id="language-toggle" lang="en" aria-label="Switch to English">EN</button>
+    <button type="button" class="settings-toggle" id="settings-open" aria-label="模型设置" aria-haspopup="dialog" aria-controls="settings-dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>模型设置</span>
+    </button>
+    </div>
+  </header>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-heading">
+      <h2 id="settings-title">模型设置</h2>
+      <button id="settings-close" type="button" aria-label="关闭模型设置">×</button>
+    </div>
+    <form id="settings-form" autocomplete="off">
+      <p id="settings-source" role="status"></p>
+      <fieldset id="settings-fields" disabled>
+        <label for="settings-service">服务类型</label>
+        <select id="settings-service">
+          <option value="hosted">托管服务或自定义接口</option>
+          <option value="ollama">Ollama</option>
+          <option value="lmstudio">LM Studio</option>
+        </select>
+        <label for="settings-url">API 基础地址</label>
+        <input id="settings-url" type="url" required spellcheck="false" autocapitalize="none" placeholder="https://api.example.com/v1" aria-describedby="settings-url-note">
+        <p id="settings-url-note" class="hint"></p>
+        <label for="settings-model">模型 ID</label>
+        <input id="settings-model" required spellcheck="false" autocapitalize="none" placeholder="填写服务端提供的模型 ID">
+        <label for="settings-key">API 密钥 <span class="optional">选填</span></label>
+        <input id="settings-key" type="password" spellcheck="false" autocomplete="off" autocapitalize="none" aria-describedby="settings-key-note">
+        <p id="settings-key-note" class="hint"></p>
+        <label class="settings-remove" id="settings-remove-row" hidden><input type="checkbox" id="settings-remove">移除已保存的密钥</label>
+        <div class="settings-commands">
+          <button type="submit" id="settings-save" class="primary">保存设置</button>
+          <button type="button" id="settings-test" class="secondary">测试连接</button>
+          <button type="button" id="settings-clear" class="subtle" hidden>恢复默认</button>
+        </div>
+      </fieldset>
+      <p id="settings-result" class="hint" role="status" aria-live="polite" hidden></p>
+    </form>
+  </dialog>
+  <div class="layout">
+    <aside aria-label="访谈导航" class="archive">
+      <button id="new" class="new" type="button">＋ 新建访谈</button>
+      <details id="drawer" open>
+        <summary>访谈记录<span id="count" class="counter"></span></summary>
+        <nav id="sessions" aria-label="已保存的访谈"></nav>
+        <p id="list-status" class="muted" role="status">正在读取…</p>
+        <button id="refresh" type="button" class="subtle" hidden>重新读取记录</button>
+      </details>
+    </aside>
+    <main id="workspace" tabindex="-1">
+      <div id="error" class="error" role="alert" hidden></div>
+      <details id="diagnostic" hidden><summary>查看技术详情</summary><p id="diagnostic-text"></p></details>
+      <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+      <section id="welcome">
+        <div class="welcome-header">
+          <div>
+            <h1>想让AI帮你替代哪些工作？</h1>
+            <p class="intro">让我们从最简单的聊天开始😘，最终搭建出独属于你自己的skill与benchmark！把本事教给 AI，把时间还给自己~</p>
+          </div>
+          <span class="welcome-glyph" aria-hidden="true"><span class="glyph-wave"><i></i><i></i><i></i><i></i><i></i></span></span>
+        </div>
+        <form id="start">
+          <label for="topic">这次想介绍哪项工作？ <span class="optional">选填</span></label>
+          <input id="topic" name="topic" autocomplete="off" placeholder="例如，为门店核对每天的到货记录" aria-describedby="topic-help">
+          <p id="topic-help" class="hint">写一句话就够了。还没选定的话，可以直接开始，和访谈员一起确定。</p>
+          <button id="begin" class="primary" type="submit" disabled>开始访谈</button>
+        </form>
+        <div class="welcome-links"><a href="/sample" download>下载教程示例（合唱团签到）</a></div>
+      </section>
+      <article id="interview" hidden>
+        <header class="session-heading">
+          <p id="session-meta" class="meta"></p>
+          <h1 id="session-name" tabindex="-1"></h1>
+        </header>
+        <section class="working" id="work-panel" aria-labelledby="work-title">
+          <h2 id="work-title" tabindex="-1"></h2>
+          <p id="question" class="question" hidden></p>
+          <p id="explanation" class="explanation" hidden></p>
+          <p id="package-status" class="notice" role="status" aria-live="polite" hidden></p>
+          <form id="respond" hidden>
+            <label for="answer">你的回答</label>
+            <textarea id="answer" name="answer" rows="5" placeholder="按你当时的做法来讲，记不清的地方也可以直接说明。" aria-describedby="draft-hint"></textarea>
+            <p id="draft-hint" class="hint">点击保存后，原话会出现在下方的问答记录里。</p>
+            <div class="actions"><button id="save" type="submit" class="primary">保存回答并继续</button></div>
+          </form>
+          <div class="actions" id="model-actions">
+            <button id="next" type="button" class="primary" hidden>生成下一问</button>
+            <button id="finish" type="button" class="secondary" hidden>用已有回答生成交接包</button>
+            <a id="tutorial" class="primary" download hidden>下载 Agent 教程与练习</a>
+            <a id="download" class="secondary" download hidden>下载完整包（含评测题与答案）</a>
+          </div>
+          <form id="continuation" hidden>
+            <p class="hint">试做后还需要补充做法时，可以接着原有问答开始一轮续访。原版教程可随时下载。</p>
+            <label for="feedback">你按教程做到哪里需要补充说明？ <span class="optional">选填</span></label>
+            <input id="feedback" maxlength="4000" placeholder="例如，两份表的数量不一致，教程没有说该查哪份单据。">
+            <button id="resume" class="secondary" type="submit">根据试做反馈继续访谈</button>
+          </form>
+        </section>
+        <button id="parent" type="button" class="subtle" hidden>查看上一版访谈和交接包</button>
+        <details class="plan" id="plan" hidden>
+          <summary>查看访谈计划</summary>
+          <ul id="goals"></ul>
+        </details>
+        <section id="history" class="history" aria-labelledby="history-title" hidden>
+          <h2 id="history-title">已保存的问答</h2>
+          <ol id="turns"></ol>
+        </section>
+      </article>
+      <noscript>这个访谈页面需要启用 JavaScript，才能保存回答并连接访谈员。</noscript>
+    </main>
+  </div>
+</body>
+</html>

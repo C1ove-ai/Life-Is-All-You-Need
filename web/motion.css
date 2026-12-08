@@ -1,0 +1,28 @@
+/* Huddle's surface feedback and the Fling reference's bounded elastic gesture. */
+:where(button, a[href]:not(.skip), summary) {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, a[href]:not(.skip), summary):has(> .motion-wave) {
+  overflow: clip;
+}
+.motion-wave {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  animation: surface-wave 480ms cubic-bezier(.18,.68,.26,1) both;
+}
+@keyframes surface-wave {
+  from {transform: scale(0); opacity: .22;}
+  to {transform: scale(1); opacity: 0;}
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(button:enabled, a[href]:not(.skip), summary):active {scale: .975;}
+  .welcome-glyph {cursor: grab; touch-action: pan-y pinch-zoom; user-select: none;}
+  .welcome-glyph[data-dragging] {cursor: grabbing;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-wave {display: none;}
+}
