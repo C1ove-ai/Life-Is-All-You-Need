@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>Life Is All You Need · 工作交接访谈</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <!-- optional-logo --><link rel="icon" type="image/svg+xml" href="/logo.svg"><!-- /optional-logo -->
   <link rel="stylesheet" href="/motion.css">
   <link rel="stylesheet" href="/settings.css">
   <script src="/i18n.js" defer></script>
@@ -17,9 +17,12 @@
 <body>
   <a class="skip" href="#workspace">跳到访谈内容</a>
   <header class="mast">
-    <div class="wordmark"><img class="brand-logo" src="/logo.svg" width="68" height="34" alt=""><span lang="en">Life Is All You Need</span></div>
+    <a class="wordmark" data-home href="/" aria-label="Life Is All You Need · 返回主页"><!-- optional-logo --><img class="brand-logo" src="/logo.svg" width="68" height="34" alt=""><!-- /optional-logo --><span lang="en">Life Is All You Need</span></a>
     <em class="mast-title" lang="en">Teach AI your craft. Take back your time.</em>
     <div class="header-tools">
+    <a class="home-link" data-home href="/" aria-label="返回主页" title="返回主页">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h5v-7h4v7h5V9"/></svg>
+    </a>
     <button type="button" id="language-toggle" lang="en" aria-label="Switch to English">EN</button>
     <button type="button" class="settings-toggle" id="settings-open" aria-label="模型设置" aria-haspopup="dialog" aria-controls="settings-dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span>模型设置</span>
@@ -58,12 +61,22 @@
       <p id="settings-result" class="hint" role="status" aria-live="polite" hidden></p>
     </form>
   </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-topic delete-description">
+    <h2 id="delete-heading">删除这条访谈？</h2>
+    <p id="delete-topic"></p>
+    <p id="delete-description">删除后，这条记录将从列表移除，其问答和交接包将无法从工作台打开。其他版本仍可使用。</p>
+    <div class="actions">
+      <button type="button" id="delete-cancel" class="secondary" autofocus>取消</button>
+      <button type="button" id="delete-confirm" class="primary">确认删除</button>
+    </div>
+  </dialog>
   <div class="layout">
     <aside aria-label="访谈导航" class="archive">
       <button id="new" class="new" type="button">＋ 新建访谈</button>
       <details id="drawer" open>
         <summary>访谈记录<span id="count" class="counter"></span></summary>
         <nav id="sessions" aria-label="已保存的访谈"></nav>
+        <p id="delete-status" class="muted" role="status" hidden></p>
         <p id="list-status" class="muted" role="status">正在读取…</p>
         <button id="refresh" type="button" class="subtle" hidden>重新读取记录</button>
       </details>

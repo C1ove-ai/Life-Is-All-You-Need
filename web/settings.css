@@ -60,3 +60,11 @@
   .mast-title { grid-column: 1; grid-row: 2; padding: 0; margin-left: 0; border: none; }
   .mast .header-tools { grid-column: 2; grid-row: 1 / 3; }
 }
+
+.mast .wordmark { color: inherit; text-decoration: none; border-radius: 5px; }
+.home-link {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px;
+  border: 1px solid var(--line); border-radius: 50%; color: var(--ink); background: var(--paper);
+}
+.home-link svg { width: 18px; height: 18px; }
+@media (hover: hover) { .home-link:hover { background: #e9eae8; } }

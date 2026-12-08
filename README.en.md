@@ -33,7 +33,11 @@ We want to build an open benchmark community where anyone can turn a familiar ta
 3. **Connect a model.** Choose **EN** in the workbench. New interviews use English system prompts for the interviewer, Skill Maker, and Benchmark Maker. Quotes from participants remain in their original language. Open **Model settings** at the top right. Enter the service's API base URL, model ID, and API key if required. Test the connection and save. You can use a cloud service with OpenAI-compatible Chat Completions and JSON output, or run Ollama or LM Studio on the same machine as the workbench. Interviews are stored locally. The model service you choose receives the material it needs for inference. [Model setup guide in Chinese](docs/model-setup.md)
 4. **Describe one real job.** Start an interview. Start with a file, spreadsheet, or message you recently delivered. The interviewer follows up on what you actually said, including what you checked, which decisions you made, and how you handled exceptions. Saving an answer records your words before requesting the next question.
 
+To delete an interview, select it in the sidebar, choose the delete action, and confirm the interview name. This removes the selected version. Existing follow-up interviews remain available. If the connection drops during deletion, the workbench checks the record again. If it still cannot confirm deletion, the record stays in the list and a message asks you to reopen it.
+
 ![An interview about choir attendance, showing the next question and a draft answer](docs/images/workbench-example-en.png)
+
+The download includes the original project logo. Select the logo, project name, or Home icon at the top right to return to the homepage in the current language. The project name and Home icon also work if the logo file is missing.
 
 ## Hand the job to a fresh agent
 

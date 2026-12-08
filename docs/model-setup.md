@@ -4,6 +4,8 @@
 
 ## 在页面中连接自己的模型
 
+点击页头项目名称或右上角的主页图标可返回当前语言的首页。公开版自带的 `pics/logo.svg` 显示在项目名称左侧和浏览器标签页。若本地副本缺少这个文件，项目名称和主页图标仍可使用。
+
 在右上角打开“模型设置”，填写服务的 API 基础地址、模型 ID 和该服务需要的 API 密钥。先测试连接，再保存。一次保存会同时用于访谈员、教程编写和评测出题。模型服务需要支持 OpenAI 兼容的 Chat Completions 和 JSON 输出。测试只发送简短的合成请求。
 
 云服务填写提供方给出的 HTTPS 基础地址，例如 `https://models.example.test/v1`。在自己的电脑运行工作台和推理服务时，Ollama 通常使用 `http://127.0.0.1:11434/v1`，LM Studio 可使用 `http://127.0.0.1:1234/v1`。按实际端口和已加载的模型 ID 填写。服务未启用鉴权时，密钥可以留空。[Ollama API 说明](https://docs.ollama.com/api/openai-compatibility) · [LM Studio API 说明](https://lmstudio.ai/docs/developer/openai-compat)

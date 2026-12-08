@@ -25,8 +25,10 @@ Skill Maker 的读者是第一次接手的 Agent。检查输入、操作、判�
 
 更新教程或评测输出字段时，同步验证字段补齐、引用有效性和组合后的整件复核。模型回查原话的请求必须保留。旧章缓存升级时重新校验。
 
-工作台面向用户的名称为 Life Is All You Need，标语为 *Teach AI your craft. Take back your time.*。页头标记取自 `pics/logo.svg`。界面修改从 `web/index.html`、`style.css`、`motion.css`、`motion.js` 和 `app.js` 续接；验收应覆盖键盘、触屏、减少动态效果设置和已有访谈的下载入口。
+工作台面向用户的名称为 Life Is All You Need，标语为 *Teach AI your craft. Take back your time.*。公开包附带的 `pics/logo.svg` 是页头和标签页的原版图标。两处标签直接保留在首页模板中；若文件缺失，服务端隐藏图标，项目名称和右侧主页入口仍可用。运行 `python -m unittest discover -s tests -p test_workbench.py` 验证有图和缺图时的 HTTP 页面。界面修改从 `web/index.html`、`style.css`、`motion.css`、`motion.js` 和 `app.js` 续接；验收应覆盖键盘、触屏、减少动态效果设置和已有访谈的下载入口。
 
 浏览器模型设置入口在页头右侧。排查时用两个独立浏览器存储空间和临时 SQLite，检查访谈、三个角色和生成任务按归属取模型。同地址换密钥、改地址、恢复默认和重启续接都需保留隔离。旧会话首次打开会建立归属，验收使用临时库中的副本。
 
 中英文 README 互链，工作台的 EN/CN 决定新访谈语言。会话语言随版本保存，英文系统提示与 docs/system-prompts.en.md 逐字核对。请同时验证网页标签、实际模型请求和交付模板，原话保持原文。
+
+验证访谈记录删除时使用临时数据目录和合成记录，测试选中、取消、确认、刷新和旧链接访问。有续访时还须验证子版本能独立导出回归材料。

@@ -112,6 +112,11 @@ class Interviews:
             with self._guard:
                 self._active.pop(sid, None)
 
+    def delete(self, sid, owner, revision):
+        with self._guard:
+            self.store.delete(sid, owner, revision, in_use=sid in self._active)
+        return {"deleted": True}
+
     def submit_job(self, sid, data):
         with self._guard:
             if sid in self._active and self.jobs.latest(sid).get("status") not in LIVE:

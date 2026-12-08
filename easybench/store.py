@@ -44,6 +44,9 @@ class Store:
                 UNIQUE(sid,base_revision))""")
             db.execute("""CREATE TABLE IF NOT EXISTS browser_session_owners(
                 sid TEXT PRIMARY KEY, owner TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS deleted_sessions(
+                sid TEXT PRIMARY KEY, owner TEXT NOT NULL, parent_id TEXT, archive TEXT)""")
+            db.execute("CREATE INDEX IF NOT EXISTS archived_children ON deleted_sessions(parent_id)")
             db.execute("CREATE INDEX IF NOT EXISTS sessions_by_browser ON browser_session_owners(owner)")
             db.execute("CREATE INDEX IF NOT EXISTS job_ready ON generation_jobs(status,available)")
 
@@ -101,7 +104,8 @@ class Store:
                 if parent_id in seen:
                     raise Problem(409, "续访记录的版本关系存在循环。")
                 seen.add(parent_id)
-                parent = self._get(db, parent_id)
+                archived = db.execute("SELECT archive FROM deleted_sessions WHERE sid=?", (parent_id,)).fetchone()
+                parent = json.loads(archived[0]) if archived and archived[0] else self._get(db, parent_id)
                 if (parent["status"] != "complete"
                         or state.get("parent_revision", parent["revision"]) != parent["revision"]):
                     raise Problem(409, "这次续访依据的旧版交接包与保存记录不符。")
@@ -115,7 +119,11 @@ class Store:
 
     def get(self, sid):
         with closing(self.connect()) as db:
-            return self._get(db, sid)
+            state = self._get(db, sid)
+            parent = state.get("parent_id")
+            if parent and db.execute("SELECT 1 FROM deleted_sessions WHERE sid=?", (parent,)).fetchone():
+                state["parent_deleted"] = True
+            return state
 
     @staticmethod
     def _get(db, sid):
@@ -149,12 +157,63 @@ class Store:
     def list(self, owner=None):
         with closing(self.connect()) as db:
             db.row_factory = sqlite3.Row
-            rows = db.execute("""SELECT s.id, s.topic, s.status, s.updated_at, c.parent_id
+            rows = db.execute("""SELECT s.id, s.topic, s.status, s.updated_at, s.revision, c.parent_id,
+                                        d.sid IS NOT NULL AS parent_deleted
                                  FROM sessions AS s LEFT JOIN continuations AS c ON c.child_id = s.id
+                                 LEFT JOIN deleted_sessions AS d ON d.sid=c.parent_id
                                  LEFT JOIN browser_session_owners AS o ON s.id=o.sid
                                  WHERE ? IS NULL OR o.owner=?
                                  ORDER BY s.updated_at DESC, s.rowid DESC""", (owner,owner))
             return [dict(row) for row in rows]
+
+    @staticmethod
+    def _has_descendants(db, sid):
+        return db.execute("""SELECT 1 FROM continuations WHERE parent_id=?
+                             UNION ALL SELECT 1 FROM deleted_sessions WHERE parent_id=? LIMIT 1""",
+                          (sid, sid)).fetchone() is not None
+
+    def delete(self, sid, owner, revision, *, in_use=False):
+        """Remove the record; keep only regression material required by surviving descendants."""
+        if type(revision) is not int:
+            raise Problem(400, "请提供要删除的访谈版本。")
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = db.execute("SELECT owner FROM deleted_sessions WHERE sid=?", (sid,)).fetchone()
+            if previous and previous[0] == owner:
+                return
+            identity = db.execute("SELECT owner FROM browser_session_owners WHERE sid=?", (sid,)).fetchone()
+            if not identity or identity[0] != owner:
+                raise Problem(404, "找不到这次访谈。")
+            state = self._get(db, sid)
+            if state["revision"] != revision:
+                raise Problem(409, "访谈已有新进展，请重新打开后再删除。")
+            if in_use or db.execute("""SELECT 1 FROM generation_jobs WHERE sid=?
+                    AND status IN ('queued','running','retrying')""", (sid,)).fetchone():
+                raise Problem(409, "访谈正在处理中，请等当前任务结束后再删除。")
+
+            parent = state.get("parent_id")
+            archive = None
+            if self._has_descendants(db, sid):
+                archive = {k: state[k] for k in ("id", "revision", "status", "parent_id", "parent_revision",
+                                                    "review_feedback") if k in state}
+                cases = state["package"]["benchmark"]
+                references = {ref for case in cases for ref in case["sources"]}
+                quotes = [entry for entry in state["package"]["evidence"] if entry["id"] in references]
+                archive["package"] = {"benchmark": cases, "evidence": quotes}
+            db.execute("INSERT INTO deleted_sessions VALUES(?,?,?,?)",
+                       (sid, owner, parent if archive else None, json.dumps(archive, ensure_ascii=False) if archive else None))
+            # Release the continuation idempotency key so the parent can start a new attempt.
+            db.execute("DELETE FROM continuations WHERE child_id=?", (sid,))
+            db.execute("DELETE FROM generation_jobs WHERE sid=?", (sid,))
+            db.execute("DELETE FROM browser_session_owners WHERE sid=?", (sid,))
+            db.execute("DELETE FROM sessions WHERE id=?", (sid,))
+            # Once its final descendant is removed an archived ancestor needs only its owner tombstone.
+            while parent and not self._has_descendants(db, parent):
+                ancestor = db.execute("SELECT parent_id FROM deleted_sessions WHERE sid=?", (parent,)).fetchone()
+                if ancestor is None:
+                    break
+                db.execute("UPDATE deleted_sessions SET parent_id=NULL, archive=NULL WHERE sid=?", (parent,))
+                parent = ancestor[0]
 
     def save(self, state):
         previous = state["revision"]

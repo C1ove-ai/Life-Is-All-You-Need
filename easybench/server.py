@@ -12,11 +12,13 @@ from .settings import BrowserSettings
 
 
 WEB = Path(__file__).resolve().parents[1] / "web"
+LOGO = WEB.parent / "pics" / "logo.svg"
+OPTIONAL_LOGO_MARKUP = re.compile(rb"<!-- optional-logo -->.*?<!-- /optional-logo -->", re.DOTALL)
 ASSETS = {"/i18n.js": ("i18n.js", "text/javascript"), "/settings.css": ("settings.css", "text/css"), "/settings.js": ("settings.js", "text/javascript"),
           "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/style.css": ("style.css", "text/css"), "/motion.css": ("motion.css", "text/css"),
-          "/motion.js": ("motion.js", "text/javascript"), "/logo.svg": ("../pics/logo.svg", "image/svg+xml")}
-SESSION_PATH = re.compile(r"/api/sessions/([a-f0-9]{32})(?:/(next|answer|finish|continue|download|tutorial|progress|job))?")
+          "/motion.js": ("motion.js", "text/javascript")}
+SESSION_PATH = re.compile(r"/api/sessions/([a-f0-9]{32})(?:/(next|answer|finish|continue|download|tutorial|progress|job|delete))?")
 
 
 def make_server(service, port, model_info):
@@ -75,9 +77,19 @@ def make_server(service, port, model_info):
                 guide = WEB.parent / "docs" / filename
                 self.send_body(200, guide.read_bytes(), "text/plain; charset=utf-8")
                 return
+            if method == "GET" and path == "/logo.svg":
+                try:
+                    logo = LOGO.read_bytes()
+                except FileNotFoundError:
+                    raise Problem(404, "找不到这个页面或访谈。") from None
+                self.send_body(200, logo, "image/svg+xml")
+                return
             if method == "GET" and path in ASSETS:
                 name, mime = ASSETS[path]
-                self.send_body(200, (WEB / name).read_bytes(), mime + "; charset=utf-8")
+                content = (WEB / name).read_bytes()
+                if path == "/" and not LOGO.is_file():
+                    content = OPTIONAL_LOGO_MARKUP.sub(b"", content)
+                self.send_body(200, content, mime + "; charset=utf-8")
                 return
             if method == "POST":
                 if self.headers.get_content_type() != "application/json":
@@ -112,6 +124,9 @@ def make_server(service, port, model_info):
             if not match:
                 raise Problem(404, "找不到这个页面或访谈。")
             sid, action = match.groups()
+            if method == "POST" and action == "delete":
+                self.json(200, service.delete(sid, owner, data.get("revision")))
+                return
             service.store.require_owner(sid, owner, claim_legacy=method == "GET" and action in (None,"tutorial","download"))
             if action == "job":
                 if method == "GET":

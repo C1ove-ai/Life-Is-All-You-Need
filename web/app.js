@@ -11,6 +11,7 @@ let configured = false;
 let work = "";
 let packageWatch = null;
 let openRetry = null;
+let deleteTarget = null;
 
 function note(id, message) {
   const element = get(id);
@@ -37,7 +38,7 @@ async function api(path, body) {
   };
   let response;
   try {
-    if (body === undefined || path.endsWith("/job")) {
+    if (body === undefined || path.endsWith("/job") || path.endsWith("/delete")) {
       if (typeof AbortSignal.timeout === "function") options.signal = AbortSignal.timeout(12000);
     }
     response = await fetch(path, { ...options, cache: "no-store" });
@@ -80,6 +81,8 @@ function lockControls() {
   document.querySelectorAll("button").forEach(button => { if (!button.closest?.("#settings-dialog")) button.disabled = busy; });
   get("topic").readOnly = busy;
   const generating = packageWatch !== null && packageWatch.job?.status !== "blocked";
+  const deleteButton = get("delete-record");
+  if (deleteButton) deleteButton.disabled = busy || generating;
   get("answer").readOnly = busy || generating;
   get("begin").disabled = busy;
   get("begin").textContent = configured ? uiText("开始访谈") : uiText("配置访谈模型");
@@ -103,8 +106,20 @@ function renderList() {
     const when = Number.isNaN(date.valueOf()) ? "" : shortDate.format(date) + "　";
     button.append(element("span", "name", record.topic || uiText("未命名访谈")));
     button.append(element("span", "when", when + (record.parent_id ? uiText("续访　") : "") + (labels[record.status] || "")));
-    button.addEventListener("click", () => openRecord(record.id));
-    fragment.append(button);
+    button.addEventListener("click", () => openRecord(record.id, false, true));
+    if (active?.id === record.id) {
+      const row = element("div", "session-selected", "");
+      const remove = element("button", "", uiText("删除"));
+      remove.id = "delete-record";
+      remove.type = "button";
+      remove.setAttribute("aria-haspopup", "dialog");
+      remove.setAttribute("aria-controls", "delete-dialog");
+      remove.addEventListener("click", confirmRecordRemoval);
+      row.append(button, remove);
+      fragment.append(row);
+    } else {
+      fragment.append(button);
+    }
   }
   get("sessions").replaceChildren(fragment);
   get("count").textContent = records.length ? String(records.length) : "";
@@ -165,6 +180,7 @@ function renderHistory() {
 }
 
 function showSession(session, fromJob = false) {
+  note("delete-status", "");
   const previous = active;
   if (packageWatch && (packageWatch.sid !== session.id ||
       (!fromJob && packageWatch.job?.status === "blocked" && previous?.revision !== session.revision))) {
@@ -193,7 +209,7 @@ function showSession(session, fromJob = false) {
   note("explanation", explanation);
   get("respond").hidden = !asking;
   get("continuation").hidden = !complete;
-  get("parent").hidden = !session.parent_id;
+  get("parent").hidden = !session.parent_id || !!session.parent_deleted;
   if (previous?.id !== session.id) get("feedback").value = "";
   const sameQuestion = previous?.id === session.id && previous.revision === session.revision;
   if (!sameQuestion) get("answer").value = asking ? draft("get", draftKey()) : "";
@@ -230,6 +246,7 @@ async function run(action) {
       try { showSession(await api(pathFor(active.id))); } catch { /* Keep the last received state. */ }
     }
     const contexts = {
+      delete: uiText("未能确认删除，请重新打开记录后再试。"),
       new: uiText("创建访谈时出现问题。可以从访谈记录检查是否已经创建。"),
       open: uiText("未能打开访谈。"),
       continue: uiText("续访请求未能确认。保留相同反馈重新提交，即可打开同一份续访记录。"),
@@ -253,7 +270,7 @@ async function run(action) {
         get("diagnostic").hidden = false;
       }
     } else if (work !== "next" || !["asking", "ready"].includes(active?.status)) {
-      note("error", (contexts[work] || "") + " " + error.message);
+      note("error", work === "delete" && error.status === 409 ? error.message : (contexts[work] || "") + " " + error.message);
     }
     if (work === "new") await loadList();
   } finally {
@@ -406,7 +423,7 @@ function cancelOpenRetry() {
   openRetry = null;
 }
 
-function openRecord(id, reconnecting = false) {
+function openRecord(id, reconnecting = false, fromList = false) {
   return run(async () => {
     work = "open";
     note("notice", uiText("正在打开访谈…"));
@@ -418,7 +435,7 @@ function openRecord(id, reconnecting = false) {
     } catch (error) {
       if (error.status && error.status < 500) throw error;
       note("error", uiText("暂时无法读取访谈，正在重新连接本机工作台。"));
-      openRetry = setTimeout(() => openRecord(id, true), 3000);
+      openRetry = setTimeout(() => openRecord(id, true, fromList), 3000);
       return;
     }
     if (reconnecting) await Promise.all([loadModel(), loadList()]);
@@ -434,12 +451,15 @@ function openRecord(id, reconnecting = false) {
       }
       showSession(await api(url));
     }
-    if (window.matchMedia("(max-width: 700px)").matches) get("drawer").open = false;
+    if (!fromList && window.matchMedia("(max-width: 700px)").matches) get("drawer").open = false;
   });
 }
 
 function newRecord() {
-  if (busy) return;
+  if (!busy) showWelcome();
+}
+
+function showWelcome() {
   cancelOpenRetry();
   stopWatchingPackage();
   active = null;
@@ -452,6 +472,57 @@ function newRecord() {
   note("notice", "");
   renderList();
   get("topic").focus();
+}
+
+function confirmRecordRemoval() {
+  if (!active || busy || get("delete-record")?.disabled) return;
+  deleteTarget = {id: active.id, revision: active.revision};
+  get("delete-topic").textContent = active.topic || uiText("未命名访谈");
+  get("delete-dialog").showModal();
+  get("delete-cancel").focus();
+}
+
+function cancelRecordRemoval() {
+  deleteTarget = null;
+  get("delete-dialog").close();
+}
+
+get("delete-cancel").addEventListener("click", cancelRecordRemoval);
+get("delete-dialog").addEventListener("cancel", () => { deleteTarget = null; });
+get("delete-confirm").addEventListener("click", () => {
+  const target = deleteTarget;
+  cancelRecordRemoval();
+  if (!target || target.id !== active?.id) return;
+  return run(async () => {
+    work = "delete";
+    try {
+      const result = await api(pathFor(target.id) + "/delete", {revision: target.revision});
+      if (result?.deleted !== true) throw new Error(uiText("工作台没有返回删除结果。"));
+    } catch (error) {
+      let missing = error.status === 404;
+      if (!missing) {
+        // Reconcile a lost reply or a change made in another tab.
+        try {
+          const latest = await api(pathFor(target.id));
+          if (error.status === 409 && latest?.id === target.id) showSession(latest);
+        } catch (check) {
+          missing = check.status === 404;
+        }
+      }
+      if (!missing) throw error;
+    }
+    finishRecordRemoval(target.id);
+  });
+});
+
+function finishRecordRemoval(id) {
+  draft("clear", draftKey());
+  rememberPackage(id, null);
+  records = records.filter(record => record.id !== id);
+  get("answer").value = "";
+  get("feedback").value = "";
+  showWelcome();
+  note("delete-status", uiText("访谈记录已删除。"));
 }
 
 get("start").addEventListener("submit", event => {

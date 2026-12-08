@@ -12,6 +12,18 @@ const uiLanguage = (() => {
 })();
 
 const englishUI = {
+  "返回主页": "Home",
+  "Life Is All You Need · 返回主页": "Life Is All You Need · Home",
+  "删除": "Delete",
+  "删除这条访谈？": "Delete this interview?",
+  "删除后，这条记录将从列表移除，其问答和交接包将无法从工作台打开。其他版本仍可使用。": "This interview will disappear from your list. Its answers and handoff package will no longer open in the workbench. Other versions remain available.",
+  "确认删除": "Delete interview",
+  "取消": "Cancel",
+  "工作台没有返回删除结果。": "The workbench did not acknowledge the deletion.",
+  "访谈已有新进展，请重新打开后再删除。": "This interview has changed. Review the latest version before deleting it.",
+  "访谈正在处理中，请等当前任务结束后再删除。": "An interview task is still running. Try deleting the interview once it finishes.",
+  "访谈记录已删除。": "Interview deleted.",
+  "未能确认删除，请重新打开记录后再试。": "Deletion could not be confirmed. Reopen the interview and try again.",
   "Life Is All You Need · 工作交接访谈": "Life Is All You Need · Expert Interview",
   "跳到访谈内容": "Skip to interview",
   "模型设置": "Model settings",
@@ -212,6 +224,10 @@ function localizePage() {
       }
     }
     document.title = uiText(document.title);
+  }
+  for (const link of document.querySelectorAll("a[data-home]")) {
+    link.href = "/?lang=" + uiLanguage;
+    if (link.title) link.title = uiText(link.title);
   }
   const toggle = document.getElementById("language-toggle");
   toggle.lang = uiLanguage === "en" ? "zh-CN" : "en";

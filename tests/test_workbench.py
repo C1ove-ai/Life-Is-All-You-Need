@@ -100,29 +100,51 @@ class WorkbenchTests(unittest.TestCase):
             def __init__(self):
                 super().__init__()
                 self.paths = set()
+                self.home_links = []
+                self.logo_tags = []
 
             def handle_starttag(self, tag, attrs):
                 attrs = dict(attrs)
                 if tag in {"link", "script", "img"}:
                     self.paths.add(attrs.get("src") or attrs.get("href"))
+                if (attrs.get("src") or attrs.get("href")) == "/logo.svg":
+                    self.logo_tags.append((tag, attrs.get("rel") or attrs.get("class")))
+                if tag == "a" and "data-home" in attrs:
+                    self.home_links.append((attrs.get("class"), attrs.get("href")))
+
+        raw_assets = Assets()
+        raw_assets.feed((Path(__file__).resolve().parents[1] / "web/index.html").read_text(encoding="utf-8"))
+        expected_logo_tags = [("link", "icon"), ("img", "brand-logo")]
+        self.assertEqual(raw_assets.logo_tags, expected_logo_tags)
 
         with tempfile.TemporaryDirectory() as folder:
+            logo = Path(folder) / "logo.svg"
+            sample = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle r="1"/></svg>'
             service = Interviews(Store(Path(folder) / "ui.sqlite3"), Mock(), Mock())
-            with running(make_server(service, 0, {})) as url:
-                with urlopen(url) as response:
-                    html = response.read().decode("utf8")
-                self.assertIn("Life Is All You Need", html)
-                self.assertIn("Teach AI your craft. Take back your time.", html)
-                assets = Assets()
-                assets.feed(html)
-                self.assertTrue({"/logo.svg", "/motion.js", "/motion.css"} <= assets.paths)
-                for path in assets.paths:
-                    with self.subTest(path=path), urlopen(url + path) as response:
-                        content = response.read()
-                        self.assertTrue(content)
-                        if path == "/logo.svg":
-                            self.assertEqual(response.headers.get_content_type(), "image/svg+xml")
-                            self.assertEqual(content, (Path(__file__).resolve().parents[1] / "pics/logo.svg").read_bytes())
+            with patch("easybench.server.LOGO", logo), running(make_server(service, 0, {})) as url:
+                for has_logo in (False, True):
+                    if has_logo:
+                        logo.write_bytes(sample)
+                    with self.subTest(has_logo=has_logo), urlopen(url) as response:
+                        html = response.read().decode("utf8")
+                        self.assertIn("Life Is All You Need", html)
+                        self.assertIn("Teach AI your craft. Take back your time.", html)
+                        assets = Assets()
+                        assets.feed(html)
+                        self.assertEqual(assets.home_links, [("wordmark", "/"), ("home-link", "/")])
+                        self.assertEqual(assets.logo_tags, expected_logo_tags if has_logo else [])
+                        self.assertTrue({"/motion.js", "/motion.css"} <= assets.paths)
+                        for path in assets.paths:
+                            with self.subTest(path=path), urlopen(url + path) as asset:
+                                content = asset.read()
+                                self.assertTrue(content)
+                                if path == "/logo.svg":
+                                    self.assertEqual(asset.headers.get_content_type(), "image/svg+xml")
+                                    self.assertEqual(content, sample)
+                        if not has_logo:
+                            self.assertEqual(request(url + "/logo.svg")[0], 404)
+                            with urlopen(url + "/favicon.ico") as favicon:
+                                self.assertEqual(favicon.status, 204)
 
     def test_qwen_both_makers_require_objects_and_allow_source_lookup(self):
         client = ChatModel("https://models.example.test/v1", "qwen/qwen4-max")

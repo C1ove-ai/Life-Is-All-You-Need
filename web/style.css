@@ -98,6 +98,24 @@ details[open] > summary::after { transform: rotate(225deg); }
   display: block; position: relative; width: 100%; padding: .72rem .74rem; text-align: left;
   border: 1px solid transparent; border-radius: 14px; background: transparent; line-height: 1.45;
 }
+.session-selected { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem; }
+.session-selected .session-link { min-width: 0; }
+#delete-record {
+  min-height: 42px; padding: .45rem .55rem; border: 0; border-radius: 10px;
+  background: transparent; color: #a72d2b; font-size: .85rem; font-weight: 630;
+}
+#delete-record:hover:not(:disabled) { background: #fff0ed; }
+#delete-dialog {
+  box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); max-height: 85vh;
+  overflow-y: auto; border: 1px solid var(--line); border-radius: 22px; padding: 1.5rem;
+  color: var(--ink); background: white; box-shadow: 0 18px 70px #0003;
+}
+#delete-dialog::backdrop { background: #17191d77; }
+#delete-topic { margin: .7rem 0; font-weight: 650; overflow-wrap: anywhere; }
+#delete-description { line-height: 1.65; color: var(--muted); }
+#delete-dialog .actions { margin-top: 1.35rem; justify-content: flex-end; }
+#delete-confirm { background: #a32c29; color: white; }
+#delete-confirm:hover:not(:disabled) { background: #832320; }
 .session-link + .session-link { margin-top: .12rem; }
 .session-link span { display: block; }
 .session-link .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; font-weight: 580; }
